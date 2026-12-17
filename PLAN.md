@@ -51,3 +51,21 @@ l'étape d'avant compile, que ses tests passent et qu'elle est sur GitHub.
 ## Bonus
 - [x] Colons et installations dans le tas avec `Box` (bonus, 2 points max)
 - [ ] Si on a le temps : événements au hasard, pannes, comparer des stratégies
+
+## Qui fait quoi
+
+### Japhet
+- `mission.rs` : simuler une journée, la boucle des 365 jours et le bilan (étapes 2 et 3)
+- `traits.rs` et `colon.rs` : les traits et les 3 types de colons avec `Box<dyn Colon>` (étape 4)
+- `construction.rs` : les constructions, leur coût et leur durée (étape 4)
+- `tests/simulation.rs`
+
+### Ali
+- `ressources.rs`, `base.rs` et `installation.rs`
+- `menu.rs` : le menu du joueur et les saisies (étape 5)
+- `tests/joueur.rs`
+- `doc/architecture.md` et `doc/exemple_partie.md`
+
+### Tous les deux
+- `regles.rs`, `main.rs`, `lib.rs`, le README et ce PLAN
+- Chacun relit le code de l'autre avant de le mettre sur GitHub
