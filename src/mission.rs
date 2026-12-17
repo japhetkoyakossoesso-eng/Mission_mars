@@ -36,7 +36,7 @@ impl Mission {
     }
 
     pub fn afficher(&self) {
-        println!("===== Jour {} / {} =====", self.jour, regles::DUREE_MISSION);
+        println!("Jour {} / {}", self.jour, regles::DUREE_MISSION);
         println!("État : {:?}", self.etat);
         self.base.afficher();
         println!("Équipage ({} colons) :", self.colons.len());
