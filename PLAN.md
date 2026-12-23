@@ -3,10 +3,25 @@
 On fait le projet étape par étape. On ne passe à la suite que quand
 l'étape d'avant compile, que ses tests passent et qu'elle est sur GitHub.
 
+## Planning
+
+On doit rendre le projet le vendredi 15 janvier.
+
+| Pour le | Quoi | Qui |
+|---|---|---|
+| dim. 27 déc. | Étape 2 : les calculs (`ressources.rs`, `base.rs`) | Ali |
+| mer. 30 déc. | Étape 2 : `simuler_jour` et ses tests | Japhet |
+| dim. 3 janv. | Étape 3 : les 365 jours et le bilan | Japhet |
+| jeu. 7 janv. | Étape 4 : traits, colons, constructions | Japhet |
+| dim. 10 janv. | Étape 5 : le menu et ses tests | Ali |
+| mer. 13 janv. | Étape 6 : doc (Ali), tests de simulation (Japhet), README (ensemble) | Tous les deux |
+| jeu. 14 janv. | Relecture et entraînement pour l'oral | Tous les deux |
+| ven. 15 janv. | Rendu | Tous les deux |
+
 ## Étape 0 : mise en place
 - [x] Créer le projet avec `cargo new dernier_souffle`
 - [x] Découper en modules : `regles`, `ressources`, `colon`, `installation`, `base`, `mission`
-- [ ] Créer le dépôt GitHub `Mission_mars` et y pousser le code
+- [x] Créer le dépôt GitHub `Mission_mars` et y pousser le code
 
 ## Étape 1 : les structures de base
 - [x] Structs `Ressources`, `Colon`, `Installation`, `Base`, `Mission`
