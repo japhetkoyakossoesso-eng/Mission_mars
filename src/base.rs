@@ -1,6 +1,7 @@
 // La base garde les stocks et les installations.
 // Pour le bonus, on met chaque installation dans le tas avec Box.
 
+use crate::affichage;
 use crate::installation::Installation;
 use crate::regles;
 use crate::ressources::Ressources;
@@ -46,9 +47,9 @@ impl Base {
     }
 
     pub fn afficher(&self) {
-        println!("Stocks :");
+        affichage::titre("Nos réserves");
         self.stocks.afficher();
-        println!("Installations ({}) :", self.installations.len());
+        affichage::titre("Ce qui tourne dans la base (par jour)");
         for inst in &self.installations {
             inst.afficher();
         }

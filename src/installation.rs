@@ -41,14 +41,22 @@ impl Installation {
     }
 
     pub fn afficher(&self) {
-        println!(
-            "  - {:<18} produit (eau {} L, nourriture {} kg, énergie {} kWh), coûte {} kWh / jour",
-            self.nom,
-            self.production.eau,
-            self.production.nourriture,
-            self.production.energie,
-            self.consommation.energie
-        );
+        // chaque installation produit une seule ressource
+        let produit;
+        if self.production.eau > 0.0 {
+            produit = format!("{} L d'eau", self.production.eau);
+        } else if self.production.nourriture > 0.0 {
+            produit = format!("{} kg de nourriture", self.production.nourriture);
+        } else {
+            produit = format!("{} kWh", self.production.energie);
+        }
+
+        // {:<20} complète avec des espaces pour aligner les colonnes
+        if self.consommation.energie > 0.0 {
+            println!("  {:<20}{:<22}coûte {} kWh", self.nom, produit, self.consommation.energie);
+        } else {
+            println!("  {:<20}{}", self.nom, produit);
+        }
     }
 }
 

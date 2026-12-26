@@ -1,11 +1,11 @@
 // La mission contient la base, les colons, le jour actuel et l'état.
 
+use crate::affichage;
 use crate::base::Base;
 use crate::colon::Colon;
 use crate::regles;
 use crate::ressources::Ressources;
 
-// état de la mission
 #[derive(Debug)]
 pub enum EtatMission {
     EnCours,
@@ -36,14 +36,33 @@ impl Mission {
         }
     }
 
+    pub fn en_cours(&self) -> bool {
+        match self.etat {
+            EtatMission::EnCours => true,
+            _ => false,
+        }
+    }
+
     pub fn afficher(&self) {
-        println!("Jour {} / {}", self.jour, regles::DUREE_MISSION);
-        println!("État : {:?}", self.etat);
+        if !self.en_cours() {
+            println!("La mission est terminée.");
+        } else if self.jour == 0 {
+            println!("On vient d'arriver sur Mars. Il faut tenir {} jours.", regles::DUREE_MISSION);
+        } else {
+            println!("Jour {} sur {}, l'équipage tient bon.", self.jour, regles::DUREE_MISSION);
+        }
         self.base.afficher();
-        println!("Équipage ({} colons) :", self.colons.len());
+        affichage::titre("L'équipage");
         for c in &self.colons {
             c.afficher();
         }
+        let conso = self.consommation_colons();
+        println!(
+            "Chaque jour, à eux {}, ils boivent {:.1} L d'eau et mangent {:.1} kg de nourriture.",
+            self.colons.len(),
+            conso.eau,
+            conso.nourriture
+        );
     }
 
     // ce que tous les colons consomment en une journée
@@ -65,10 +84,8 @@ impl Mission {
 
     // fait passer une journée, dans l'ordre du sujet (partie 3.5)
     pub fn simuler_jour(&mut self) {
-        // si la mission est déjà finie, on ne fait rien
-        match self.etat {
-            EtatMission::EnCours => {}
-            _ => return,
+        if !self.en_cours() {
+            return;
         }
 
         // 1. les installations produisent
@@ -85,17 +102,42 @@ impl Mission {
         if manques.is_empty() {
             self.base.stocks.retirer(&besoins);
             self.jour += 1;
+            if self.jour == regles::DUREE_MISSION {
+                self.etat = EtatMission::Reussie;
+            }
         } else {
-            // on ne touche pas aux stocks, donc ils ne passent jamais en négatif
+            // on n'enlève rien, sinon les stocks seraient négatifs
             self.etat = EtatMission::Echouee(format!(
-                "jour {}, il manque : {}",
+                "Le jour {}, les réserves n'ont pas suffi. Ce qui a manqué : {}",
                 self.jour + 1,
                 manques.join(", ")
             ));
         }
     }
 
-    // TODO étape 3 : boucle jusqu'à 365 jours
+    // on répète les journées jusqu'à la fin
+    pub fn simuler_mission(&mut self) {
+        while self.en_cours() {
+            self.simuler_jour();
+        }
+    }
+
+    pub fn afficher_bilan(&self) {
+        affichage::titre("Fin de la mission");
+        match &self.etat {
+            EtatMission::Reussie => {
+                affichage::en_vert("Mission réussie, tout le monde a survécu !");
+            }
+            EtatMission::Echouee(cause) => {
+                affichage::en_rouge("Mission échouée, l'équipage a rendu son dernier souffle.");
+                println!("{}.", cause);
+            }
+            EtatMission::EnCours => println!("La mission n'est pas encore finie."),
+        }
+        println!("Jours tenus : {} sur {}", self.jour, regles::DUREE_MISSION);
+        affichage::titre("Ce qu'il reste dans les réserves");
+        self.base.stocks.afficher();
+    }
 }
 
 #[cfg(test)]
@@ -141,7 +183,7 @@ mod tests {
         assert_eq!(m.base.stocks.eau, 1194.0); // 1200 + 12 - 18
         assert!(presque_egal(m.base.stocks.nourriture, 398.2)); // 400 + 3 - 4.8
         assert_eq!(m.base.stocks.energie, 122.0); // 120 + 35 - 33
-        assert!(matches!(m.etat, EtatMission::EnCours));
+        assert!(m.en_cours());
     }
 
     #[test]
@@ -161,7 +203,7 @@ mod tests {
         m.simuler_jour();
 
         match &m.etat {
-            EtatMission::Echouee(cause) => assert_eq!(cause, "jour 1, il manque : eau, nourriture"),
+            EtatMission::Echouee(cause) => assert_eq!(cause, "Le jour 1, les réserves n'ont pas suffi. Ce qui a manqué : eau, nourriture"),
             _ => panic!("la mission aurait dû échouer"),
         }
         assert_eq!(m.jour, 0); // la journée n'est pas terminée

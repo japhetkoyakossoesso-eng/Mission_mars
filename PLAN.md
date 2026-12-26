@@ -38,10 +38,10 @@ On doit rendre le projet le vendredi 15 janvier.
 - [x] Tests : consommation de l'équipage, production, bilan d'une journée
 
 ## Étape 3 : simuler toute la mission
-- [ ] Boucle jour après jour jusqu'à 365 jours ou un échec
-- [ ] Bilan final : résultat, jours terminés, stocks finaux, cause de l'échec
-- [ ] Vérifier que la configuration de départ échoue avant 365 jours
-- [ ] Tests : échec avec réserves faibles, réussite à 365 jours
+- [x] Boucle jour après jour jusqu'à 365 jours ou un échec
+- [x] Bilan final : résultat, jours terminés, stocks finaux, cause de l'échec
+- [x] Vérifier que la configuration de départ échoue avant 365 jours
+- [x] Tests : échec avec réserves faibles, réussite à 365 jours
 
 ## Étape 4 : traits et types de colons
 - [ ] Traits `Consommateur` et `Producteur`

@@ -24,10 +24,7 @@ impl Colon {
     }
 
     pub fn afficher(&self) {
-        println!(
-            "  - {:<10} consomme {} L d'eau et {} kg de nourriture / jour",
-            self.nom, self.consommation.eau, self.consommation.nourriture
-        );
+        println!("  {}", self.nom);
     }
 }
 
