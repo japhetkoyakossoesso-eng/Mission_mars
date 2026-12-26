@@ -5,6 +5,7 @@ use crate::affichage;
 use crate::installation::Installation;
 use crate::regles;
 use crate::ressources::Ressources;
+use crate::traits::{Consommateur, Producteur};
 
 #[derive(Debug)]
 pub struct Base {
@@ -33,7 +34,7 @@ impl Base {
     pub fn production_totale(&self) -> Ressources {
         let mut total = Ressources::vide();
         for inst in &self.installations {
-            total.ajouter(&inst.production);
+            total.ajouter(&inst.production());
         }
         total
     }
@@ -41,7 +42,7 @@ impl Base {
     pub fn consommation_installations(&self) -> Ressources {
         let mut total = Ressources::vide();
         for inst in &self.installations {
-            total.ajouter(&inst.consommation);
+            total.ajouter(&inst.consommation());
         }
         total
     }
