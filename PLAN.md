@@ -46,7 +46,7 @@ On doit rendre le projet le vendredi 15 janvier.
 ## Étape 4 : traits et types de colons
 - [x] Traits `Consommateur` et `Producteur`
 - [x] Trait `Colon` + `ColonClassique`, `ColonJardinier`, `ColonIngenieur`
-- [ ] Constructions : extracteur d'eau, extension de serre, panneaux supplémentaires
+- [x] Constructions : extracteur d'eau, extension de serre, panneaux supplémentaires
       (coût en énergie, durée de construction, une seule fois chacune)
 - [x] Stockage polymorphe dans le tas : `Vec<Box<dyn Colon>>`
 

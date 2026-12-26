@@ -1,8 +1,9 @@
-// La mission contient la base, les colons, le jour actuel et l'état.
+// La mission contient la base, les colons, les chantiers, le jour actuel et l'état.
 
 use crate::affichage;
 use crate::base::Base;
 use crate::colon::{Colon, ColonClassique};
+use crate::construction::{Chantier, Construction};
 use crate::regles;
 use crate::ressources::Ressources;
 
@@ -18,6 +19,7 @@ pub struct Mission {
     pub jour: u32, // nombre de jours terminés
     pub base: Base,
     pub colons: Vec<Box<dyn Colon>>, // dans le tas (bonus), tous types mélangés
+    pub chantiers: Vec<Chantier>,    // en cours ou finis, on garde tout
     pub etat: EtatMission,
 }
 
@@ -33,6 +35,7 @@ impl Mission {
             jour: 0,
             base: Base::new(),
             colons,
+            chantiers: Vec::new(),
             etat: EtatMission::EnCours,
         }
     }
@@ -64,6 +67,88 @@ impl Mission {
             conso.eau,
             conso.nourriture
         );
+        self.afficher_chantiers();
+    }
+
+    // n'affiche rien s'il n'y a pas de travaux en cours
+    pub fn afficher_chantiers(&self) {
+        let mut titre_affiche = false;
+        for chantier in &self.chantiers {
+            if !chantier.fini {
+                if !titre_affiche {
+                    affichage::titre("Les travaux en cours");
+                    titre_affiche = true;
+                }
+                println!(
+                    "  {:<20}{} s'en occupe, jours restants : {}",
+                    chantier.construction.nom(),
+                    self.colons[chantier.colon].nom(),
+                    chantier.jours_restants
+                );
+            }
+        }
+    }
+
+    // vrai si on l'a déjà lancée, même si elle n'est pas encore finie
+    pub fn deja_lancee(&self, construction: Construction) -> bool {
+        for chantier in &self.chantiers {
+            if chantier.construction == construction {
+                return true;
+            }
+        }
+        false
+    }
+
+    // Lance une construction avec le colon numéro `colon` (sa place dans le Vec, à partir de 0).
+    // Si c'est refusé, on renvoie la raison et rien n'a changé.
+    pub fn commencer_construction(&mut self, construction: Construction, colon: usize) -> Result<(), String> {
+        if colon >= self.colons.len() {
+            return Err("Ce colon n'existe pas.".to_string());
+        }
+        if self.deja_lancee(construction) {
+            return Err(format!("{} : on ne peut le faire qu'une seule fois.", construction.nom()));
+        }
+        if self.colons[colon].est_occupe() {
+            return Err(format!("{} travaille déjà sur un autre chantier.", self.colons[colon].nom()));
+        }
+        if self.base.stocks.energie < construction.cout() {
+            return Err(format!(
+                "Pas assez d'énergie : il faut {} kWh et on a {:.1} kWh.",
+                construction.cout(),
+                self.base.stocks.energie
+            ));
+        }
+
+        // tout est bon : on paye et le colon se met au travail
+        self.base.stocks.energie -= construction.cout();
+        let duree = self.colons[colon].duree_construction(construction);
+        self.colons[colon].changer_occupe(true);
+        self.chantiers.push(Chantier { construction, colon, jours_restants: duree, fini: false });
+
+        // l'ingénieur pose les panneaux en 0 jour, donc ils marchent dès aujourd'hui
+        if duree == 0 {
+            self.base.installations.push(Box::new(construction.installation()));
+        }
+        Ok(())
+    }
+
+    // à la fin de la journée, chaque chantier avance d'un jour
+    fn avancer_chantiers(&mut self) {
+        for chantier in &mut self.chantiers {
+            if !chantier.fini {
+                if chantier.jours_restants > 0 {
+                    chantier.jours_restants -= 1;
+                    if chantier.jours_restants == 0 {
+                        self.base.installations.push(Box::new(chantier.construction.installation()));
+                    }
+                }
+                // c'est fini, le colon est libre
+                if chantier.jours_restants == 0 {
+                    chantier.fini = true;
+                    self.colons[chantier.colon].changer_occupe(false);
+                }
+            }
+        }
     }
 
     // ce que tous les colons consomment en une journée
@@ -103,6 +188,7 @@ impl Mission {
         if manques.is_empty() {
             self.base.stocks.retirer(&besoins);
             self.jour += 1;
+            self.avancer_chantiers();
             if self.jour == regles::DUREE_MISSION {
                 self.etat = EtatMission::Reussie;
             }
@@ -236,5 +322,88 @@ mod tests {
         m.simuler_jour(); // ne doit rien faire
         assert_eq!(m.jour, 0);
         assert_eq!(m.base.stocks.eau, 12.0);
+    }
+
+    #[test]
+    fn l_extracteur_marche_au_bout_de_2_jours() {
+        let mut m = Mission::new();
+        assert!(m.commencer_construction(Construction::ExtracteurEau, 0).is_ok());
+        assert_eq!(m.base.stocks.energie, 90.0); // 120 - 30, payé tout de suite
+        assert!(m.colons[0].est_occupe());
+
+        m.simuler_jour();
+        assert_eq!(m.base.installations.len(), 3); // pas encore fini
+        m.simuler_jour();
+        assert_eq!(m.base.installations.len(), 4);
+        assert!(!m.colons[0].est_occupe());
+        assert_eq!(m.base.stocks.eau, 1188.0); // 2 jours à -6
+
+        m.simuler_jour();
+        assert_eq!(m.base.stocks.eau, 1190.0); // 12 + 8 - 18 = +2
+    }
+
+    #[test]
+    fn refus_si_deja_lancee() {
+        let mut m = Mission::new();
+        assert!(m.commencer_construction(Construction::ExtracteurEau, 0).is_ok());
+        assert!(m.commencer_construction(Construction::ExtracteurEau, 1).is_err());
+        assert_eq!(m.base.stocks.energie, 90.0); // payé une seule fois
+
+        // toujours refusé quand elle est finie
+        m.simuler_jour();
+        m.simuler_jour();
+        assert!(m.commencer_construction(Construction::ExtracteurEau, 1).is_err());
+        assert_eq!(m.base.installations.len(), 4);
+    }
+
+    #[test]
+    fn refus_si_pas_assez_d_energie() {
+        let mut m = Mission::new();
+        m.base.stocks.energie = 49.0;
+        assert!(m.commencer_construction(Construction::PanneauxSupplementaires, 0).is_err());
+        assert_eq!(m.base.stocks.energie, 49.0); // les stocks n'ont pas bougé
+        assert!(!m.colons[0].est_occupe());
+
+        // avec 50 pile, ça passe
+        m.base.stocks.energie = 50.0;
+        assert!(m.commencer_construction(Construction::PanneauxSupplementaires, 0).is_ok());
+        assert_eq!(m.base.stocks.energie, 0.0);
+    }
+
+    #[test]
+    fn refus_si_le_colon_est_occupe_ou_n_existe_pas() {
+        let mut m = Mission::new();
+        assert!(m.commencer_construction(Construction::ExtracteurEau, 0).is_ok());
+        assert!(m.commencer_construction(Construction::ExtensionSerre, 0).is_err());
+        assert!(m.commencer_construction(Construction::ExtensionSerre, 6).is_err());
+        assert_eq!(m.base.stocks.energie, 90.0);
+
+        // un autre colon peut le faire en même temps
+        assert!(m.commencer_construction(Construction::ExtensionSerre, 1).is_ok());
+    }
+
+    #[test]
+    fn l_ingenieur_pose_les_panneaux_le_jour_meme() {
+        let mut m = Mission::new();
+        m.colons[0] = Box::new(ColonIngenieur::new("Amina".to_string()));
+        assert!(m.commencer_construction(Construction::PanneauxSupplementaires, 0).is_ok());
+        m.simuler_jour();
+
+        assert_eq!(m.base.stocks.energie, 87.0); // 120 - 50 + 35 + 15 - 33
+        assert!(presque_egal(m.base.stocks.eau, 1193.4)); // il a bu 3.6 L au lieu de 3
+        assert!(!m.colons[0].est_occupe());
+        assert_eq!(m.base.installations.len(), 4); // ajoutés une seule fois
+    }
+
+    #[test]
+    fn le_jardinier_agrandit_la_serre_en_3_jours() {
+        let mut m = Mission::new();
+        m.colons[0] = Box::new(ColonJardinier::new("Amina".to_string()));
+        assert!(m.commencer_construction(Construction::ExtensionSerre, 0).is_ok());
+        m.simuler_jour();
+        m.simuler_jour();
+        assert_eq!(m.base.installations.len(), 3);
+        m.simuler_jour();
+        assert_eq!(m.base.installations.len(), 4);
     }
 }

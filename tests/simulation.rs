@@ -1,6 +1,7 @@
 // Tests d'une mission complète (Japhet) : échec avec peu de réserves,
 // réussite au bout de 365 jours.
 
+use dernier_souffle::construction::Construction;
 use dernier_souffle::mission::{EtatMission, Mission};
 use dernier_souffle::ressources::Ressources;
 
@@ -62,4 +63,37 @@ fn echec_le_dernier_jour() {
         _ => panic!("la mission aurait dû échouer"),
     }
     assert_eq!(m.jour, 364);
+}
+
+#[test]
+fn reussite_avec_les_trois_constructions() {
+    // les réserves du sujet, mais on construit tout dès le premier jour possible
+    let mut m = Mission::new();
+    assert!(m.commencer_construction(Construction::PanneauxSupplementaires, 0).is_ok());
+    m.simuler_jour();
+    assert!(m.commencer_construction(Construction::ExtracteurEau, 1).is_ok());
+    m.simuler_jour();
+    assert!(m.commencer_construction(Construction::ExtensionSerre, 2).is_ok());
+    m.simuler_mission();
+
+    match m.etat {
+        EtatMission::Reussie => {}
+        _ => panic!("la mission aurait dû réussir"),
+    }
+    assert_eq!(m.jour, 365);
+    assert_eq!(m.base.installations.len(), 6);
+}
+
+#[test]
+fn echec_si_on_construit_seulement_l_extracteur() {
+    // l'extracteur coûte 6 kWh par jour alors qu'on n'en gagne que 2 :
+    // sans les panneaux en plus, on finit par manquer d'énergie
+    let mut m = Mission::new();
+    assert!(m.commencer_construction(Construction::ExtracteurEau, 0).is_ok());
+    m.simuler_mission();
+
+    match &m.etat {
+        EtatMission::Echouee(cause) => assert!(cause.ends_with("énergie")),
+        _ => panic!("la mission aurait dû échouer"),
+    }
 }
