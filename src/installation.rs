@@ -1,6 +1,7 @@
 // Une installation produit quelque chose et consomme de l'énergie.
 
 use crate::ressources::Ressources;
+use crate::traits::{Consommateur, Producteur};
 
 #[derive(Debug)]
 pub struct Installation {
@@ -57,6 +58,18 @@ impl Installation {
         } else {
             println!("  {:<20}{}", self.nom, produit);
         }
+    }
+}
+
+impl Producteur for Installation {
+    fn production(&self) -> Ressources {
+        self.production
+    }
+}
+
+impl Consommateur for Installation {
+    fn consommation(&self) -> Ressources {
+        self.consommation
     }
 }
 

@@ -44,11 +44,11 @@ On doit rendre le projet le vendredi 15 janvier.
 - [x] Tests : échec avec réserves faibles, réussite à 365 jours
 
 ## Étape 4 : traits et types de colons
-- [ ] Traits `Consommateur` et `Producteur`
-- [ ] Trait `Colon` + `ColonClassique`, `ColonJardinier`, `ColonIngenieur`
+- [x] Traits `Consommateur` et `Producteur`
+- [x] Trait `Colon` + `ColonClassique`, `ColonJardinier`, `ColonIngenieur`
 - [ ] Constructions : extracteur d'eau, extension de serre, panneaux supplémentaires
       (coût en énergie, durée de construction, une seule fois chacune)
-- [ ] Stockage polymorphe dans le tas : `Vec<Box<dyn Colon>>`
+- [x] Stockage polymorphe dans le tas : `Vec<Box<dyn Colon>>`
 
 ## Étape 5 : les choix du joueur
 - [ ] Menu texte chaque jour : construire (et choisir le colon) ou passer

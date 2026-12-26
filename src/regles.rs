@@ -10,6 +10,11 @@ pub const EAU_PAR_COLON: f64 = 3.0; // litres / jour
 pub const NOURRITURE_PAR_COLON: f64 = 0.8; // kg / jour
 pub const ENERGIE_BASE: f64 = 25.0; // kWh / jour pour la base
 
+// ce qui change pour certains colons (on multiplie la consommation normale)
+pub const EAU_JARDINIER: f64 = 0.8;
+pub const NOURRITURE_JARDINIER: f64 = 1.2;
+pub const EFFORT_INGENIEUR: f64 = 1.2; // eau et nourriture, quand il construit
+
 // les 6 colons
 pub const NOMS_COLONS: [&str; 6] = ["Amina", "Bastien", "Chloé", "Diego", "Élise", "Farid"];
 

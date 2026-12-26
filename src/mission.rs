@@ -2,7 +2,7 @@
 
 use crate::affichage;
 use crate::base::Base;
-use crate::colon::Colon;
+use crate::colon::{Colon, ColonClassique};
 use crate::regles;
 use crate::ressources::Ressources;
 
@@ -17,15 +17,16 @@ pub enum EtatMission {
 pub struct Mission {
     pub jour: u32, // nombre de jours terminés
     pub base: Base,
-    pub colons: Vec<Box<Colon>>, // dans le tas (bonus)
+    pub colons: Vec<Box<dyn Colon>>, // dans le tas (bonus), tous types mélangés
     pub etat: EtatMission,
 }
 
 impl Mission {
     pub fn new() -> Self {
-        let mut colons = Vec::new();
+        // au départ les 6 colons sont classiques (18 L et 4.8 kg par jour dans le sujet)
+        let mut colons: Vec<Box<dyn Colon>> = Vec::new();
         for nom in regles::NOMS_COLONS {
-            colons.push(Box::new(Colon::new(nom.to_string())));
+            colons.push(Box::new(ColonClassique::new(nom.to_string())));
         }
 
         Mission {
@@ -69,7 +70,7 @@ impl Mission {
     pub fn consommation_colons(&self) -> Ressources {
         let mut total = Ressources::vide();
         for c in &self.colons {
-            total.ajouter(&c.consommation);
+            total.ajouter(&c.consommation());
         }
         total
     }
@@ -143,6 +144,7 @@ impl Mission {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::colon::{ColonIngenieur, ColonJardinier};
 
     #[test]
     fn mission_initiale() {
@@ -164,6 +166,20 @@ mod tests {
         assert_eq!(total.eau, 18.0);
         assert!(presque_egal(total.nourriture, 4.8));
         assert_eq!(total.energie, 0.0);
+    }
+
+    #[test]
+    fn consommation_avec_les_trois_types_de_colons() {
+        let mut m = Mission::new();
+        m.colons = Vec::new();
+        m.colons.push(Box::new(ColonClassique::new("Amina".to_string())));
+        m.colons.push(Box::new(ColonJardinier::new("Bastien".to_string())));
+        m.colons.push(Box::new(ColonIngenieur::new("Chloé".to_string())));
+        m.colons[2].changer_occupe(true); // l'ingénieur construit
+
+        let total = m.consommation_colons();
+        assert!(presque_egal(total.eau, 9.0)); // 3 + 2.4 + 3.6
+        assert!(presque_egal(total.nourriture, 2.72)); // 0.8 + 0.96 + 0.96
     }
 
     #[test]
