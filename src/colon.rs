@@ -2,6 +2,7 @@
 
 use std::fmt::Debug;
 
+use crate::construction::Construction;
 use crate::regles;
 use crate::ressources::Ressources;
 use crate::traits::Consommateur;
@@ -15,6 +16,11 @@ pub trait Colon: Consommateur + Debug {
     // un colon est occupé quand il travaille sur une construction
     fn est_occupe(&self) -> bool;
     fn changer_occupe(&mut self, occupe: bool);
+
+    // la durée normale, sauf pour le jardinier et l'ingénieur qui la réécrivent
+    fn duree_construction(&self, construction: Construction) -> u32 {
+        construction.duree()
+    }
 
     // pareil pour les trois, donc on l'écrit une seule fois ici
     fn afficher(&self) {
@@ -104,6 +110,15 @@ impl Colon for ColonJardinier {
     fn changer_occupe(&mut self, occupe: bool) {
         self.occupe = occupe;
     }
+
+    // il connaît bien la serre, il l'agrandit en 3 jours
+    fn duree_construction(&self, construction: Construction) -> u32 {
+        if construction == Construction::ExtensionSerre {
+            regles::DUREE_SERRE_JARDINIER
+        } else {
+            construction.duree()
+        }
+    }
 }
 
 // L'ingénieur : il consomme plus, mais seulement quand il construit.
@@ -146,6 +161,11 @@ impl Colon for ColonIngenieur {
 
     fn changer_occupe(&mut self, occupe: bool) {
         self.occupe = occupe;
+    }
+
+    // un jour de moins sur tout (donc 0 jour pour les panneaux)
+    fn duree_construction(&self, construction: Construction) -> u32 {
+        construction.duree() - regles::JOURS_GAGNES_INGENIEUR
     }
 }
 
@@ -190,5 +210,21 @@ mod tests {
         // une fois la construction finie, il reconsomme normalement
         c.changer_occupe(false);
         assert_eq!(c.consommation().eau, 3.0);
+    }
+
+    // les durées dans l'ordre : extracteur, serre, panneaux
+    fn durees(c: &dyn Colon) -> Vec<u32> {
+        let mut liste = Vec::new();
+        for construction in Construction::toutes() {
+            liste.push(c.duree_construction(construction));
+        }
+        liste
+    }
+
+    #[test]
+    fn duree_des_constructions_selon_le_colon() {
+        assert_eq!(durees(&ColonClassique::new("Test".to_string())), vec![2, 5, 1]);
+        assert_eq!(durees(&ColonJardinier::new("Test".to_string())), vec![2, 3, 1]);
+        assert_eq!(durees(&ColonIngenieur::new("Test".to_string())), vec![1, 4, 0]);
     }
 }
