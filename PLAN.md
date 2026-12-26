@@ -31,11 +31,11 @@ On doit rendre le projet le vendredi 15 janvier.
 - [x] Premiers tests unitaires
 
 ## Étape 2 : simuler une journée
-- [ ] Calculer la production totale des installations
-- [ ] Calculer la consommation (colons + 25 kWh de la base + installations)
-- [ ] Vérifier que les stocks suffisent, sinon noter les ressources manquantes
-- [ ] Mettre à jour les stocks sans jamais passer en négatif
-- [ ] Tests : consommation de l'équipage, production, bilan d'une journée
+- [x] Calculer la production totale des installations
+- [x] Calculer la consommation (colons + 25 kWh de la base + installations)
+- [x] Vérifier que les stocks suffisent, sinon noter les ressources manquantes
+- [x] Mettre à jour les stocks sans jamais passer en négatif
+- [x] Tests : consommation de l'équipage, production, bilan d'une journée
 
 ## Étape 3 : simuler toute la mission
 - [ ] Boucle jour après jour jusqu'à 365 jours ou un échec

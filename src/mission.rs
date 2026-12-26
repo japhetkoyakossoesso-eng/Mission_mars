@@ -50,9 +50,7 @@ impl Mission {
     pub fn consommation_colons(&self) -> Ressources {
         let mut total = Ressources::vide();
         for c in &self.colons {
-            total.eau += c.consommation.eau;
-            total.nourriture += c.consommation.nourriture;
-            total.energie += c.consommation.energie;
+            total.ajouter(&c.consommation);
         }
         total
     }
@@ -61,46 +59,25 @@ impl Mission {
     pub fn besoins_du_jour(&self) -> Ressources {
         let mut besoins = self.consommation_colons();
         besoins.energie += regles::ENERGIE_BASE;
-
-        // TODO Ali : consommation_installations
-        for inst in &self.base.installations {
-            besoins.energie += inst.consommation.energie;
-        }
+        besoins.ajouter(&self.base.consommation_installations());
         besoins
     }
 
     // fait passer une journée, dans l'ordre du sujet (partie 3.5)
     pub fn simuler_jour(&mut self) {
         // 1. les installations produisent
-        // TODO Ali : production_totale et ajouter
-        for inst in &self.base.installations {
-            self.base.stocks.eau += inst.production.eau;
-            self.base.stocks.nourriture += inst.production.nourriture;
-            self.base.stocks.energie += inst.production.energie;
-        }
+        let production = self.base.production_totale();
+        self.base.stocks.ajouter(&production);
 
         // 2. on calcule ce qu'il faut pour la journée
         let besoins = self.besoins_du_jour();
 
         // 3. on regarde ce qui manque
-        // TODO Ali : manques
-        let mut manques: Vec<String> = Vec::new();
-        if self.base.stocks.eau < besoins.eau {
-            manques.push("eau".to_string());
-        }
-        if self.base.stocks.nourriture < besoins.nourriture {
-            manques.push("nourriture".to_string());
-        }
-        if self.base.stocks.energie < besoins.energie {
-            manques.push("énergie".to_string());
-        }
+        let manques = self.base.stocks.manques(&besoins);
 
         // 4. s'il ne manque rien on consomme, sinon la mission échoue
         if manques.is_empty() {
-            // TODO Ali : retirer
-            self.base.stocks.eau -= besoins.eau;
-            self.base.stocks.nourriture -= besoins.nourriture;
-            self.base.stocks.energie -= besoins.energie;
+            self.base.stocks.retirer(&besoins);
             self.jour += 1;
         } else {
             // on ne touche pas aux stocks, donc ils ne passent jamais en négatif

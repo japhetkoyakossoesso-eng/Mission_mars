@@ -45,8 +45,7 @@ impl Base {
         total
     }
 
-   
- pub fn afficher(&self) {
+    pub fn afficher(&self) {
         println!("Stocks :");
         self.stocks.afficher();
         println!("Installations ({}) :", self.installations.len());
