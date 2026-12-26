@@ -30,5 +30,8 @@ pub const JOURS_GAGNES_INGENIEUR: u32 = 1;
 // les 6 colons
 pub const NOMS_COLONS: [&str; 6] = ["Amina", "Bastien", "Chloé", "Diego", "Élise", "Farid"];
 
+// un nouveau colon doit faire le voyage depuis la Terre
+pub const DUREE_VOYAGE: u32 = 30; // jours
+
 // durée à tenir
 pub const DUREE_MISSION: u32 = 365; // jours

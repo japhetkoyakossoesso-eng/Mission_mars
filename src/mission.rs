@@ -1,4 +1,5 @@
-// La mission contient la base, les colons, les chantiers, le jour actuel et l'état.
+// La mission contient la base, les colons, les chantiers, les colons en route,
+// le jour actuel et l'état.
 
 use crate::affichage;
 use crate::base::Base;
@@ -14,12 +15,20 @@ pub enum EtatMission {
     Echouee(String), // on garde la raison de l'échec
 }
 
+// Un colon qu'on a appelé mais qui n'est pas encore arrivé.
+#[derive(Debug)]
+pub struct Arrivee {
+    pub colon: Box<dyn Colon>,
+    pub jours_restants: u32,
+}
+
 #[derive(Debug)]
 pub struct Mission {
     pub jour: u32, // nombre de jours terminés
     pub base: Base,
     pub colons: Vec<Box<dyn Colon>>, // dans le tas (bonus), tous types mélangés
     pub chantiers: Vec<Chantier>,    // en cours ou finis, on garde tout
+    pub arrivees: Vec<Arrivee>,      // les colons en route, dans l'ordre des appels
     pub etat: EtatMission,
 }
 
@@ -36,6 +45,7 @@ impl Mission {
             base: Base::new(),
             colons,
             chantiers: Vec::new(),
+            arrivees: Vec::new(),
             etat: EtatMission::EnCours,
         }
     }
@@ -68,6 +78,7 @@ impl Mission {
             conso.nourriture
         );
         self.afficher_chantiers();
+        self.afficher_arrivees();
     }
 
     // n'affiche rien s'il n'y a pas de travaux en cours
@@ -84,6 +95,21 @@ impl Mission {
                     chantier.construction.nom(),
                     self.colons[chantier.colon].nom(),
                     chantier.jours_restants
+                );
+            }
+        }
+    }
+
+    // n'affiche rien si personne n'est en route
+    pub fn afficher_arrivees(&self) {
+        if !self.arrivees.is_empty() {
+            affichage::titre("En route vers Mars");
+            for arrivee in &self.arrivees {
+                println!(
+                    "  {:<20}{}, jours restants : {}",
+                    arrivee.colon.nom(),
+                    arrivee.colon.metier(),
+                    arrivee.jours_restants
                 );
             }
         }
@@ -151,6 +177,39 @@ impl Mission {
         }
     }
 
+    // Le compteur baisse à la fin de chaque journée, donc s'il est encore
+    // au maximum c'est que le colon a été appelé aujourd'hui.
+    pub fn deja_appele_aujourd_hui(&self) -> bool {
+        for arrivee in &self.arrivees {
+            if arrivee.jours_restants == regles::DUREE_VOYAGE {
+                return true;
+            }
+        }
+        false
+    }
+
+    // Appelle un nouveau colon (n'importe quel type), il arrive dans 30 jours.
+    // Si c'est refusé, on renvoie la raison et rien n'a changé.
+    pub fn faire_venir_colon(&mut self, colon: Box<dyn Colon>) -> Result<(), String> {
+        if self.deja_appele_aujourd_hui() {
+            return Err("On a déjà appelé un colon aujourd'hui, il faut attendre demain.".to_string());
+        }
+        self.arrivees.push(Arrivee { colon, jours_restants: regles::DUREE_VOYAGE });
+        Ok(())
+    }
+
+    // à la fin de la journée, les colons en route se rapprochent d'un jour
+    fn avancer_arrivees(&mut self) {
+        for arrivee in &mut self.arrivees {
+            arrivee.jours_restants -= 1;
+        }
+        // un seul appel par jour, donc un seul colon peut arriver et c'est le premier de la liste
+        if !self.arrivees.is_empty() && self.arrivees[0].jours_restants == 0 {
+            let arrivee = self.arrivees.remove(0);
+            self.colons.push(arrivee.colon); // à la fin, pour ne pas décaler les numéros des autres
+        }
+    }
+
     // ce que tous les colons consomment en une journée
     pub fn consommation_colons(&self) -> Ressources {
         let mut total = Ressources::vide();
@@ -189,6 +248,7 @@ impl Mission {
             self.base.stocks.retirer(&besoins);
             self.jour += 1;
             self.avancer_chantiers();
+            self.avancer_arrivees();
             if self.jour == regles::DUREE_MISSION {
                 self.etat = EtatMission::Reussie;
             }
@@ -404,6 +464,65 @@ mod tests {
         m.simuler_jour();
         assert_eq!(m.base.installations.len(), 3);
         m.simuler_jour();
+        assert_eq!(m.base.installations.len(), 4);
+    }
+
+    #[test]
+    fn le_nouveau_colon_arrive_au_bout_de_30_jours() {
+        let mut m = Mission::new();
+        assert!(m.faire_venir_colon(Box::new(ColonJardinier::new("Gaëlle".to_string()))).is_ok());
+        for _ in 0..29 {
+            m.simuler_jour();
+        }
+        assert_eq!(m.colons.len(), 6); // encore en route
+
+        m.simuler_jour();
+        assert_eq!(m.colons.len(), 7);
+        assert_eq!(m.colons[6].nom(), "Gaëlle");
+        assert_eq!(m.colons[6].metier(), "jardinier");
+        assert!(m.arrivees.is_empty());
+        // pendant le voyage il n'a rien pris dans nos réserves
+        assert_eq!(m.base.stocks.eau, 1020.0); // 1200 - 30 x 6
+
+        // maintenant il boit avec les autres
+        m.simuler_jour();
+        assert!(presque_egal(m.base.stocks.eau, 1011.6)); // 12 - 18 - 2.4
+    }
+
+    #[test]
+    fn un_seul_appel_par_jour() {
+        let mut m = Mission::new();
+        assert!(m.faire_venir_colon(Box::new(ColonClassique::new("Gaëlle".to_string()))).is_ok());
+        assert!(m.faire_venir_colon(Box::new(ColonIngenieur::new("Hugo".to_string()))).is_err());
+        assert_eq!(m.arrivees.len(), 1); // le deuxième n'a pas été ajouté
+
+        // le lendemain on peut de nouveau
+        m.simuler_jour();
+        assert!(m.faire_venir_colon(Box::new(ColonIngenieur::new("Hugo".to_string()))).is_ok());
+        assert_eq!(m.arrivees.len(), 2);
+
+        // ils arrivent à un jour d'écart
+        for _ in 0..29 {
+            m.simuler_jour();
+        }
+        assert_eq!(m.colons.len(), 7);
+        m.simuler_jour();
+        assert_eq!(m.colons.len(), 8);
+        assert_eq!(m.colons[7].nom(), "Hugo");
+    }
+
+    #[test]
+    fn le_nouveau_colon_peut_construire() {
+        let mut m = Mission::new();
+        assert!(m.faire_venir_colon(Box::new(ColonIngenieur::new("Hugo".to_string()))).is_ok());
+        // pas encore là, donc on ne peut pas lui donner de travail
+        assert!(m.commencer_construction(Construction::ExtracteurEau, 6).is_err());
+
+        for _ in 0..30 {
+            m.simuler_jour();
+        }
+        assert!(m.commencer_construction(Construction::ExtracteurEau, 6).is_ok());
+        m.simuler_jour(); // 1 jour au lieu de 2 pour un ingénieur
         assert_eq!(m.base.installations.len(), 4);
     }
 }

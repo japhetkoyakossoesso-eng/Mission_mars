@@ -1,6 +1,7 @@
 // Tests d'une mission complète (Japhet) : échec avec peu de réserves,
 // réussite au bout de 365 jours.
 
+use dernier_souffle::colon::ColonClassique;
 use dernier_souffle::construction::Construction;
 use dernier_souffle::mission::{EtatMission, Mission};
 use dernier_souffle::ressources::Ressources;
@@ -96,4 +97,16 @@ fn echec_si_on_construit_seulement_l_extracteur() {
         EtatMission::Echouee(cause) => assert!(cause.ends_with("énergie")),
         _ => panic!("la mission aurait dû échouer"),
     }
+}
+
+#[test]
+fn un_colon_de_plus_vide_les_reserves_plus_vite() {
+    // 30 jours à -6 L, il reste 1020 L, puis -9 L par jour avec le septième colon :
+    // ça fait 113 jours de plus, donc 143 au lieu de 200
+    let mut m = Mission::new();
+    assert!(m.faire_venir_colon(Box::new(ColonClassique::new("Gaëlle".to_string()))).is_ok());
+    m.simuler_mission();
+
+    assert_eq!(m.colons.len(), 7);
+    assert_eq!(m.jour, 143);
 }

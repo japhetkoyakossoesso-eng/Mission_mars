@@ -13,9 +13,10 @@ On doit rendre le projet le vendredi 15 janvier.
 | mer. 30 déc. | Étape 2 : `simuler_jour` et ses tests | Japhet |
 | dim. 3 janv. | Étape 3 : les 365 jours et le bilan | Japhet |
 | jeu. 7 janv. | Étape 4 : traits, colons, constructions | Japhet |
+| dim. 10 janv. | Étape 5 : l'arrivée des nouveaux colons (`mission.rs`) | Japhet |
 | dim. 10 janv. | Étape 5 : le menu et ses tests | Ali |
 | mer. 13 janv. | Étape 6 : doc (Ali), tests de simulation (Japhet), README (ensemble) | Tous les deux |
-| jeu. 14 janv. | Relecture et entraînement pour l'oral | Tous les deux |
+| jeu. 14 janv. | Dernière relecture | Tous les deux |
 | ven. 15 janv. | Rendu | Tous les deux |
 
 ## Étape 0 : mise en place
@@ -51,8 +52,8 @@ On doit rendre le projet le vendredi 15 janvier.
 - [x] Stockage polymorphe dans le tas : `Vec<Box<dyn Colon>>`
 
 ## Étape 5 : les choix du joueur
-- [ ] Menu texte chaque jour : construire (et choisir le colon) ou passer
-- [ ] Faire venir un nouveau colon (arrive après 30 jours, un par jour maximum)
+- [x] Faire venir un nouveau colon (arrive après 30 jours, un par jour maximum)
+- [ ] Menu texte chaque jour : construire (et choisir le colon), appeler un nouveau colon ou passer
 - [ ] Refuser une construction déjà faite, trop chère ou un colon déjà occupé
 - [ ] Gérer les saisies invalides (vide, texte, choix inexistant) sans planter
 - [ ] Tests : refus de construction, plusieurs installations en même temps
@@ -71,6 +72,7 @@ On doit rendre le projet le vendredi 15 janvier.
 
 ### Japhet
 - `mission.rs` : simuler une journée, la boucle des 365 jours et le bilan (étapes 2 et 3)
+- `mission.rs` aussi : l'arrivée des nouveaux colons (étape 5)
 - `traits.rs` et `colon.rs` : les traits et les 3 types de colons avec `Box<dyn Colon>` (étape 4)
 - `construction.rs` : les constructions, leur coût et leur durée (étape 4)
 - `tests/simulation.rs`
