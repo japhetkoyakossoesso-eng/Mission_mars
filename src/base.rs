@@ -29,12 +29,45 @@ impl Base {
         }
     }
 
-    pub fn afficher(&self) {
+    pub fn production_totale(&self) -> Ressources {
+        let mut total = Ressources::vide();
+        for inst in &self.installations {
+            total.ajouter(&inst.production);
+        }
+        total
+    }
+
+    pub fn consommation_installations(&self) -> Ressources {
+        let mut total = Ressources::vide();
+        for inst in &self.installations {
+            total.ajouter(&inst.consommation);
+        }
+        total
+    }
+
+   
+ pub fn afficher(&self) {
         println!("Stocks :");
         self.stocks.afficher();
         println!("Installations ({}) :", self.installations.len());
         for inst in &self.installations {
             inst.afficher();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn production_totale_au_depart() {
+        let p = Base::new().production_totale();
+        assert_eq!((p.eau, p.nourriture, p.energie), (12.0, 3.0, 35.0));
+    }
+
+    #[test]
+    fn consommation_des_installations_au_depart() {
+        assert_eq!(Base::new().consommation_installations().energie, 8.0);
     }
 }
