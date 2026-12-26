@@ -65,6 +65,12 @@ impl Mission {
 
     // fait passer une journée, dans l'ordre du sujet (partie 3.5)
     pub fn simuler_jour(&mut self) {
+        // si la mission est déjà finie, on ne fait rien
+        match self.etat {
+            EtatMission::EnCours => {}
+            _ => return,
+        }
+
         // 1. les installations produisent
         let production = self.base.production_totale();
         self.base.stocks.ajouter(&production);
@@ -81,7 +87,11 @@ impl Mission {
             self.jour += 1;
         } else {
             // on ne touche pas aux stocks, donc ils ne passent jamais en négatif
-            self.etat = EtatMission::Echouee(format!("il manque : {}", manques.join(", ")));
+            self.etat = EtatMission::Echouee(format!(
+                "jour {}, il manque : {}",
+                self.jour + 1,
+                manques.join(", ")
+            ));
         }
     }
 
@@ -151,12 +161,22 @@ mod tests {
         m.simuler_jour();
 
         match &m.etat {
-            EtatMission::Echouee(cause) => assert_eq!(cause, "il manque : eau, nourriture"),
+            EtatMission::Echouee(cause) => assert_eq!(cause, "jour 1, il manque : eau, nourriture"),
             _ => panic!("la mission aurait dû échouer"),
         }
         assert_eq!(m.jour, 0); // la journée n'est pas terminée
         // les stocks gardent la production du jour, rien n'est négatif
         assert_eq!(m.base.stocks.eau, 12.0);
         assert_eq!(m.base.stocks.nourriture, 3.0);
+    }
+
+    #[test]
+    fn plus_rien_ne_bouge_apres_un_echec() {
+        let mut m = Mission::new();
+        m.base.stocks = Ressources::new(0.0, 0.0, 120.0);
+        m.simuler_jour(); // échec
+        m.simuler_jour(); // ne doit rien faire
+        assert_eq!(m.jour, 0);
+        assert_eq!(m.base.stocks.eau, 12.0);
     }
 }
