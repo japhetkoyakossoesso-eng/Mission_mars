@@ -1,4 +1,5 @@
 use dernier_souffle::affichage;
+use dernier_souffle::menu;
 use dernier_souffle::mission::Mission;
 
 fn main() {
@@ -6,8 +7,5 @@ fn main() {
     println!();
 
     let mut mission = Mission::new();
-    mission.afficher();
-
-    mission.simuler_mission();
-    mission.afficher_bilan();
+    menu::lancer(&mut mission);
 }
